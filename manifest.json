@@ -1,0 +1,10 @@
+{
+	"id": "icns-preview",
+	"name": "ICNS Preview",
+	"version": "1.0.0",
+	"minAppVersion": "1.5.0",
+	"description": "Preview Apple .icns icon files in a tab, in a modal, or inline in your notes.",
+	"author": "ChuanfuChen",
+	"authorUrl": "https://github.com/ChuanfuChen",
+	"isDesktopOnly": true
+}

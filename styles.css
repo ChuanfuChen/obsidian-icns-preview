@@ -1,0 +1,50 @@
+/* ICNS Preview — layout only. Colours come from Obsidian's theme variables. */
+
+.icns-preview-container {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: var(--size-4-4);
+	gap: var(--size-4-2);
+}
+
+.icns-preview-image {
+	max-width: 90%;
+	max-height: 80vh;
+	object-fit: contain;
+}
+
+.icns-preview-image--modal {
+	max-width: 95%;
+	max-height: 85vh;
+}
+
+.icns-preview-modal-content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	padding: var(--size-4-4);
+	gap: var(--size-4-2);
+}
+
+.icns-preview-embed {
+	display: flex;
+	justify-content: center;
+}
+
+.icns-preview-embed-image {
+	width: var(--icns-preview-width, auto);
+	max-width: 100%;
+	max-height: 60vh;
+	object-fit: contain;
+	cursor: pointer;
+}
+
+.icns-preview-error {
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+	user-select: text;
+}

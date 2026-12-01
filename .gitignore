@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+._*
+
+# Node (not required by this plugin, kept for local tooling)
+node_modules/
+npm-debug.log*
+yarn.lock
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Local test vault
+.obsidian/
