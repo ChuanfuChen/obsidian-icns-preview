@@ -1,5 +1,7 @@
 # ICNS Preview
 
+![icns-preview-cover](icns-preview-cover.png)
+
 **Preview Apple `.icns` icon files directly inside Obsidian** — in a tab, in a modal, or inline in a note.
 
 [![Release](https://img.shields.io/github/v/release/ChuanfuChen/obsidian-icns-preview?display_name=tag)](https://github.com/ChuanfuChen/obsidian-icns-preview/releases)
