@@ -3,10 +3,64 @@
 .icns-preview-container {
 	display: flex;
 	flex-direction: column;
-	align-items: center;
-	justify-content: center;
+	align-items: stretch;
+	justify-content: flex-start;
 	padding: var(--size-4-4);
 	gap: var(--size-4-2);
+}
+
+/* In-view back/forward row, pinned to the top-left of the content area. */
+.icns-preview-navbar {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--size-2-1);
+	flex: 0 0 auto;
+}
+
+.icns-preview-nav {
+	--icon-size: 20px;
+	--icon-stroke: 2px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: calc(var(--size-4-4, 16px) * 2);
+	height: calc(var(--size-4-4, 16px) * 2);
+	padding: 0;
+	color: var(--text-muted);
+	border-radius: var(--radius-s);
+}
+
+/* Size the glyph explicitly: Obsidian's clickable-icon padding would otherwise
+   squeeze the 16px default down to a thin hairline. */
+.icns-preview-nav .svg-icon {
+	width: var(--icon-size);
+	height: var(--icon-size);
+	max-width: none;
+	max-height: none;
+	stroke-width: var(--icon-stroke);
+}
+
+.icns-preview-nav:hover:not(:disabled) {
+	color: var(--text-normal);
+}
+
+.icns-preview-nav:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.icns-preview-nav:disabled:hover {
+	background-color: transparent;
+}
+
+.icns-preview-stage {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+	align-items: center;
+	justify-content: center;
 }
 
 .icns-preview-image {

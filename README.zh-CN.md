@@ -1,7 +1,5 @@
 # ICNS Preview
 
-![icns-preview-cover](icns-preview-cover.png)
-
 **在 Obsidian 里直接预览 Apple `.icns` 图标文件** —— 支持标签页、弹窗，以及笔记内嵌显示。
 
 [![Release](https://img.shields.io/github/v/release/ChuanfuChen/obsidian-icns-preview?display_name=tag)](https://github.com/ChuanfuChen/obsidian-icns-preview/releases)
@@ -17,6 +15,7 @@
 | 功能 | 说明 |
 | --- | --- |
 | **标签页视图** | `.icns` 文件在真正的 Obsidian 标签页中打开，支持分屏、堆叠标签、拖到新窗口，重启后可恢复。 |
+| **内置前进 / 后退** | 图标面板左上角有一对箭头：标签页有历史时走 Obsidian 原生导航，没有历史时退回到插件自己记录的"看过的图标"，以及进入图标前那个笔记或 Base。 |
 | **弹窗预览** | 不离开当前笔记，在模态窗口中查看图标。 |
 | **笔记内嵌** | 用 `icns` 代码块在任意笔记中嵌入图标，可指定固定宽度。 |
 | **右键菜单** | 在文件列表中右键 `.icns` 文件，可选择「弹窗预览」或「在新标签页打开」。 |
@@ -167,6 +166,8 @@ git clone https://github.com/ChuanfuChen/obsidian-icns-preview.git
 | 代码块位置什么都不显示 | 路径不对，或不是库内相对路径。Obsidian 的索引区分大小写。 |
 | 图标很小或很模糊 | 文件本身只带了小尺寸表示。 |
 | 移动库之后标签页空白 | 记录的旧路径已失效，从文件列表重新打开即可。 |
+| 左上角没有左右箭头 | 说明用的是 1.0.2 之前的版本——从 1.0.2 起这对箭头由插件自己绘制。如果是灰色不可点，说明这个标签页暂时没有可回退的地方。 |
+| 从 `.base` 表格点开显示"找不到文件" | 1.0.0 只识别 `state.filePath`，而 Obsidian 的 `openFile` 传的是 `state.file`。1.0.1 两种都支持。 |
 
 ## 更新日志
 

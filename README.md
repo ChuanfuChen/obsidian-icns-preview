@@ -17,6 +17,7 @@ English | [简体中文](README.zh-CN.md)
 | Feature | Description |
 | --- | --- |
 | **Tab view** | `.icns` files open in a real Obsidian tab. Splits, stacked tabs, drag-to-new-window and session restore all work. |
+| **Built-in back/forward** | A pair of arrows sits at the top-left of the icon pane. They use Obsidian's own navigation when the tab has history, and fall back to an internal trail of the icons you viewed, plus the note or base you came from. |
 | **Modal preview** | Open an icon in a modal without leaving your current note. |
 | **Inline rendering** | Embed an icon in any note with an `icns` code block, optionally with a fixed width. |
 | **Context menu** | Right-click any `.icns` file in the file explorer for "Preview in popup" / "Open in new tab". |
@@ -167,6 +168,7 @@ The release tag must match `manifest.json` exactly — Obsidian and BRAT compare
 | Code block renders nothing | Path is wrong or not vault-relative. Paths are case-sensitive on Linux and in Obsidian's index. |
 | Icon looks small/blurry | The file itself only contains small representations. |
 | Tab shows a blank pane after moving the vault | Stored path no longer exists; reopen the file from the file explorer. |
+| No back/forward arrows at the top-left of the pane | You are on a build older than 1.0.2 — the arrows are drawn by the plugin itself from 1.0.2 on. If they are greyed out, that tab has nothing to go back to yet. |
 
 ## Changelog
 

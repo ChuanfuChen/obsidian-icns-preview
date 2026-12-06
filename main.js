@@ -1,6 +1,6 @@
 "use strict";
 
-const { Plugin, FileView, Modal, normalizePath } = require("obsidian");
+const { Plugin, FileView, Modal, TFile, normalizePath, setIcon } = require("obsidian");
 
 const VIEW_TYPE_ICNS = "icns-preview-view";
 
@@ -157,8 +157,50 @@ function createIconElement(parent, src, alt, cls) {
 /* Views                                                                       */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * `.icns` icons are opened through several routes, and they do not all use the
+ * same view-state shape:
+ *
+ *   - `WorkspaceLeaf.openFile()` (file explorer, Bases tables, internal links,
+ *     back/forward history) sends `{ file: "path/to/icon.icns" }`;
+ *   - other plugins calling `setViewState()` may send their own key;
+ *   - older releases of this plugin stored `{ filePath: "..." }`.
+ *
+ * Reading only `filePath` silently produced an empty tab ("file not found").
+ */
+function readStatePath(state) {
+	if (!state) return null;
+	const candidates = [state.file, state.filePath, state.path];
+	for (const value of candidates) {
+		if (value instanceof TFile) return value.path;
+		if (typeof value === "string" && value.trim()) return value;
+	}
+	return null;
+}
+
 class IcnsTabView extends FileView {
-	targetFile = null;
+	constructor(leaf, plugin) {
+		super(leaf);
+		// Shows the back/forward arrows in the tab header and lets Obsidian record
+		// navigation history when the user follows a link into this view.
+		this.navigation = true;
+		// We render our own "not found" panel instead of letting Obsidian tear the
+		// leaf down when a stale path cannot be resolved.
+		this.allowNoFile = true;
+		this.plugin = plugin;
+		this.targetFile = null;
+		this.missingPath = null;
+
+		// Own navigation trail, used when Obsidian's leaf history has nothing to
+		// offer (a tab that was created directly on an icon starts with no history).
+		this.trail = [];
+		this.trailIndex = -1;
+		this.trailLock = false;
+
+		this.navBarEl = null;
+		this.backButtonEl = null;
+		this.forwardButtonEl = null;
+	}
 
 	getViewType() {
 		return VIEW_TYPE_ICNS;
@@ -172,16 +214,194 @@ class IcnsTabView extends FileView {
 		return "image";
 	}
 
-	async setState(state, result) {
-		if (state && state.filePath) {
-			this.targetFile = this.app.vault.getFileByPath(normalizePath(state.filePath));
-		}
-		await super.setState(state, result);
-		await this.render();
+	getState() {
+		return { file: this.targetFile ? this.targetFile.path : undefined };
 	}
 
-	getState() {
-		return { filePath: this.targetFile ? this.targetFile.path : undefined };
+	async setState(state, result) {
+		const rawPath = readStatePath(state);
+		const path = rawPath ? normalizePath(rawPath) : null;
+		const resolved = path ? this.app.vault.getFileByPath(path) : null;
+
+		// Hand the canonical `file` key back to FileView so its own bookkeeping
+		// (this.file, display text, history entries) stays correct.
+		const nextState = Object.assign({}, state, { file: resolved ? resolved.path : undefined });
+
+		// Record the change in the leaf's navigation history, which is what makes
+		// the back/forward arrows active.
+		if (result) result.history = true;
+
+		await super.setState(nextState, result);
+
+		this.targetFile = this.file instanceof TFile ? this.file : resolved;
+		this.missingPath = this.targetFile ? null : path || rawPath;
+		this.rememberInTrail(this.targetFile);
+		this.render();
+	}
+
+	/** Appends the icon to the in-view trail so back/forward always has something to do. */
+	rememberInTrail(file) {
+		if (!file || this.trailLock) return;
+		if (this.trail[this.trailIndex] === file.path) return;
+		this.trail = this.trail.slice(0, this.trailIndex + 1);
+		this.trail.push(file.path);
+		if (this.trail.length > 50) this.trail.shift();
+		this.trailIndex = this.trail.length - 1;
+	}
+
+	async openTrail(index) {
+		const path = this.trail[index];
+		const file = path ? this.app.vault.getFileByPath(path) : null;
+		if (!file) return false;
+		this.trailIndex = index;
+		this.trailLock = true;
+		try {
+			await this.leaf.openFile(file);
+			return true;
+		} catch (e) {
+			return false;
+		} finally {
+			this.trailLock = false;
+		}
+	}
+
+	/** Falls back to whatever the pane showed before the icon was opened. */
+	previousViewState() {
+		const store = this.plugin && this.plugin.lastViews;
+		const own = store && this.leaf ? store.get(this.leaf) : null;
+		if (own && own.type && own.type !== VIEW_TYPE_ICNS) return own;
+		const last = this.plugin && this.plugin.lastViewState;
+		if (last && last.type && last.type !== VIEW_TYPE_ICNS && last.type !== "empty") return last;
+		return null;
+	}
+
+	async restorePreviousView() {
+		const state = this.previousViewState();
+		if (!state) return false;
+		try {
+			await this.leaf.setViewState(state);
+			return true;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	/** Returns Obsidian's own history for this leaf, or null when it cannot be read. */
+	readNativeHistory() {
+		try {
+			const history = this.leaf && this.leaf.history;
+			if (!history) return null;
+			return {
+				back: !!(history.backHistory && history.backHistory.length),
+				forward: !!(history.forwardHistory && history.forwardHistory.length),
+			};
+		} catch (e) {
+			return null;
+		}
+	}
+
+	hasPreviousView() {
+		return !!this.previousViewState();
+	}
+
+	navAvailability() {
+		const native = this.readNativeHistory();
+		// Unknown internals: keep both buttons clickable rather than guessing wrong.
+		if (!native) return { back: true, forward: true };
+		return {
+			back: native.back || this.trailIndex > 0 || this.hasPreviousView(),
+			forward: native.forward || this.trailIndex < this.trail.length - 1,
+		};
+	}
+
+	runCommand(commandId) {
+		try {
+			// executeCommandById reports true even when the command's checkCallback
+			// declines, so its return value must not be used as "did it work".
+			this.app.commands.executeCommandById(commandId);
+		} catch (e) {
+			console.error("ICNS Preview: navigation command failed", e);
+		}
+		window.setTimeout(() => this.updateNavButtons(), 0);
+	}
+
+	async navigate(direction) {
+		const available = this.navAvailability();
+		if (direction === "back" ? !available.back : !available.forward) return;
+
+		const native = this.readNativeHistory();
+		const commandId = direction === "back" ? "app:go-back" : "app:go-forward";
+
+		// 1. Let Obsidian handle it when the pane really has history.
+		if (native && (direction === "back" ? native.back : native.forward)) {
+			this.runCommand(commandId);
+			return;
+		}
+
+		// 2. Our own trail of icons viewed in this pane.
+		if (direction === "back") {
+			if (this.trailIndex > 0 && (await this.openTrail(this.trailIndex - 1))) return;
+			// 3. Whatever the pane showed before the icon.
+			if (await this.restorePreviousView()) return;
+		} else if (this.trailIndex < this.trail.length - 1) {
+			await this.openTrail(this.trailIndex + 1);
+			return;
+		}
+
+		// 4. Internals unreadable (future API change): defer to the built-in command.
+		if (!native) this.runCommand(commandId);
+	}
+
+	setButtonEnabled(button, enabled) {
+		if (!button) return;
+		button.disabled = !enabled;
+		button.setAttribute("aria-disabled", String(!enabled));
+	}
+
+	updateNavButtons() {
+		if (!this.navBarEl || !this.navBarEl.isConnected) return;
+		const available = this.navAvailability();
+		this.setButtonEnabled(this.backButtonEl, available.back);
+		this.setButtonEnabled(this.forwardButtonEl, available.forward);
+	}
+
+	buildNavBar(container) {
+		const bar = container.createDiv({ cls: "icns-preview-navbar" });
+
+		const makeButton = (icon, label, direction) => {
+			const button = bar.createEl("button", {
+				cls: "clickable-icon icns-preview-nav",
+				attr: { type: "button", "aria-label": label },
+			});
+			setIcon(button, icon);
+			button.addEventListener("click", (evt) => {
+				evt.preventDefault();
+				evt.stopPropagation();
+				this.navigate(direction);
+			});
+			return button;
+		};
+
+		this.backButtonEl = makeButton("chevron-left", t("后退", "Go back"), "back");
+		this.forwardButtonEl = makeButton("chevron-right", t("前进", "Go forward"), "forward");
+		this.navBarEl = bar;
+	}
+
+	async onOpen() {
+		// Keep the buttons in sync when the pane's history changes.
+		try {
+			this.registerEvent(this.leaf.on("history-change", () => this.updateNavButtons()));
+		} catch (e) {
+			// Leaf events are not part of the public API; ignore if unavailable.
+		}
+	}
+
+	async onUnloadFile() {
+		this.targetFile = null;
+		this.navBarEl = null;
+		this.backButtonEl = null;
+		this.forwardButtonEl = null;
+		this.containerEl.empty();
 	}
 
 	async render() {
@@ -189,23 +409,31 @@ class IcnsTabView extends FileView {
 		container.empty();
 		container.addClass("icns-preview-container");
 
+		this.buildNavBar(container);
+		const stage = container.createDiv({ cls: "icns-preview-stage" });
+
 		if (!this.targetFile) {
-			container.createEl("div", {
+			stage.createEl("div", {
 				cls: "icns-preview-error",
-				text: t("❌ 找不到文件", "❌ File not found"),
+				text: this.missingPath
+					? t("❌ 找不到文件：" + this.missingPath, "❌ File not found: " + this.missingPath)
+					: t("❌ 找不到文件", "❌ File not found"),
 			});
+			this.updateNavButtons();
 			return;
 		}
 
 		try {
 			const buffer = await this.app.vault.readBinary(this.targetFile);
-			createIconElement(container, parseICNS(buffer), this.targetFile.name, "icns-preview-image");
+			createIconElement(stage, parseICNS(buffer), this.targetFile.name, "icns-preview-image");
 		} catch (err) {
-			container.createEl("div", {
+			stage.createEl("div", {
 				cls: "icns-preview-error",
 				text: t("❌ ICNS 解析失败：", "❌ Failed to parse ICNS: ") + (err && err.message ? err.message : err),
 			});
 		}
+
+		this.updateNavButtons();
 	}
 }
 
@@ -221,7 +449,12 @@ class IcnsPreviewModal extends Modal {
 
 		try {
 			const buffer = await this.app.vault.readBinary(this.file);
-			createIconElement(this.contentEl, parseICNS(buffer), this.file.name, "icns-preview-image icns-preview-image--modal");
+			createIconElement(
+				this.contentEl,
+				parseICNS(buffer),
+				this.file.name,
+				"icns-preview-image icns-preview-image--modal"
+			);
 		} catch (err) {
 			this.contentEl.createEl("div", {
 				cls: "icns-preview-error",
@@ -237,49 +470,83 @@ class IcnsPreviewModal extends Modal {
 
 module.exports = class IcnsPreviewPlugin extends Plugin {
 	async onload() {
-		this.registerView(VIEW_TYPE_ICNS, (leaf) => new IcnsTabView(leaf));
+		// Remembers what each pane displayed before an icon took it over, so the
+		// in-view back arrow can return to the note or base you came from even when
+		// Obsidian's own leaf history is empty.
+		this.lastViews = new WeakMap();
+
+		const remember = (leaf) => {
+			if (!leaf || !leaf.view) return null;
+			try {
+				const type = leaf.view.getViewType();
+				if (type === VIEW_TYPE_ICNS || type === "empty") return null;
+				const state = leaf.getViewState();
+				this.lastViews.set(leaf, state);
+				return state;
+			} catch (e) {
+				// A view in the middle of being torn down; skip it.
+				return null;
+			}
+		};
+
+		// Last view the user actually looked at, regardless of pane. Icons opened
+		// from a table or a link often land in a brand-new tab, which has no pane
+		// history of its own — this is what "back" returns to in that case.
+		this.lastViewState = null;
+
+		this.registerEvent(
+			this.app.workspace.on("layout-change", () => {
+				this.app.workspace.iterateAllLeaves(remember);
+			})
+		);
+		this.registerEvent(
+			this.app.workspace.on("active-leaf-change", (leaf) => {
+				const state = remember(leaf);
+				if (state) this.lastViewState = state;
+			})
+		);
+		this.app.workspace.onLayoutReady(() => this.app.workspace.iterateAllLeaves(remember));
+
+		this.registerView(VIEW_TYPE_ICNS, (leaf) => new IcnsTabView(leaf, this));
 		// Registers `.icns` in the global view registry so Obsidian (and plugins that
 		// read that registry, e.g. Column Explorer) route the extension to this view.
 		this.registerExtensions(["icns"], VIEW_TYPE_ICNS);
 
-		const openIcnsFile = async (file, newTab = false) => {
+		/**
+		 * Single entry point for every "open this icon" action, so the file explorer,
+		 * Bases tables, links, menus and commands all end up in one code path with
+		 * one view state.
+		 */
+		const openIcnsFile = async (file, newLeaf = false) => {
+			// Already showing this icon elsewhere? Just reveal that tab.
 			for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_ICNS)) {
-				if (leaf.view.targetFile && leaf.view.targetFile.path === file.path) {
+				const view = leaf.view;
+				if (view instanceof IcnsTabView && view.targetFile && view.targetFile.path === file.path) {
 					this.app.workspace.revealLeaf(leaf);
 					return;
 				}
 			}
-			const leaf = this.app.workspace.getLeaf(newTab);
-			await leaf.setViewState({
-				type: VIEW_TYPE_ICNS,
-				state: { filePath: file.path },
-			});
+			const leaf = this.app.workspace.getLeaf(newLeaf);
+			// Native open: sets `{ file }`, picks the view registered for `.icns`,
+			// and pushes a history entry so back/forward works.
+			await leaf.openFile(file);
 		};
 
-		// Fallback click handler: covers wiki links, embeds and file-explorer entries
-		// whose `data-path` points at an .icns file.
+		// Fallback click handler for the file explorer and wiki links. Bases and
+		// other plugins open files through the API, so they are left untouched here.
 		this.registerDomEvent(
 			document,
 			"pointerdown",
 			(evt) => {
 				if (evt.button !== 0) return;
-				let el = evt.target;
-				let filePath = null;
-				while (el) {
-					if (el.dataset && el.dataset.path) {
-						filePath = el.dataset.path;
-						break;
-					}
-					el = el.parentElement;
-				}
-				if (!filePath) return;
+				const target = evt.target;
+				if (!target || typeof target.closest !== "function") return;
 
-				const file = this.app.vault.getAbstractFileByPath(filePath);
-				if (!file || file.extension !== "icns") return;
+				const file = this.resolveClickedIcns(target);
+				if (!file) return;
 
 				evt.preventDefault();
 				evt.stopPropagation();
-				evt.stopImmediatePropagation();
 				openIcnsFile(file, evt.metaKey || evt.ctrlKey);
 			},
 			true
@@ -296,7 +563,7 @@ module.exports = class IcnsPreviewPlugin extends Plugin {
 			const [pathPart, sizePart] = raw.split("|");
 			const targetPath = normalizePath(pathPart.trim());
 			const file = this.app.vault.getAbstractFileByPath(targetPath);
-			if (!file || file.extension !== "icns") return;
+			if (!(file instanceof TFile) || file.extension !== "icns") return;
 
 			try {
 				const buffer = await this.app.vault.readBinary(file);
@@ -330,7 +597,7 @@ module.exports = class IcnsPreviewPlugin extends Plugin {
 
 		this.registerEvent(
 			this.app.workspace.on("file-menu", (menu, file) => {
-				if (!file || file.extension !== "icns") return;
+				if (!(file instanceof TFile) || file.extension !== "icns") return;
 
 				menu.addItem((item) => {
 					item.setTitle(t("弹窗预览 ICNS", "Preview ICNS in popup"))
@@ -374,5 +641,27 @@ module.exports = class IcnsPreviewPlugin extends Plugin {
 				return false;
 			},
 		});
+	}
+
+	/** Resolves a click on a file-explorer entry or a wiki/anchor link to an `.icns` file. */
+	resolveClickedIcns(target) {
+		const navItem = target.closest(".nav-file-title");
+		if (navItem && navItem.dataset && navItem.dataset.path) {
+			const file = this.app.vault.getAbstractFileByPath(normalizePath(navItem.dataset.path));
+			if (file instanceof TFile && file.extension === "icns") return file;
+		}
+
+		const link = target.closest(".internal-link");
+		if (link && link.dataset) {
+			const href = (link.dataset.href || "").split("|")[0].split("#")[0].trim();
+			if (href) {
+				const direct = this.app.vault.getAbstractFileByPath(normalizePath(href));
+				if (direct instanceof TFile && direct.extension === "icns") return direct;
+				const dest = this.app.metadataCache.getFirstLinkpathDest(href, "");
+				if (dest instanceof TFile && dest.extension === "icns") return dest;
+			}
+		}
+
+		return null;
 	}
 };
