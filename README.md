@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/github/license/ChuanfuChen/obsidian-icns-preview)](LICENSE)
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.5.0%2B-7C3AED)](https://obsidian.md)
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md) · [☕ Sponsor](#sponsor)
 
 ---
 
@@ -173,6 +173,33 @@ The release tag must match `manifest.json` exactly — Obsidian and BRAT compare
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+<a id="sponsor"></a>
+
+## Sponsor
+
+This plugin is free, MIT-licensed and free of telemetry. Sponsorship is optional and unlocks nothing — it just buys me coffee.
+
+**Alipay / WeChat Pay (China)**
+
+| Alipay 支付宝 | WeChat Pay 微信支付 |
+| :---: | :---: |
+| <img src="assets/sponsor/alipay.png" width="220" alt="Alipay QR code"> | <img src="assets/sponsor/wechat.png" width="220" alt="WeChat Pay QR code"> |
+
+Scan with the matching app. On a desktop, just point your phone at the screen.
+
+**Bank transfer (overseas, USD / EUR)**
+
+| | |
+| --- | --- |
+| Account name | `CHEN CHUANFU` |
+| Bank | `Bank of China, Dalian Branch` |
+| Bank address | `9 Zhongshan Square, Zhongshan District, Dalian, Liaoning, China` |
+| SWIFT / BIC | `BKCHCNBJ81A` |
+| Account number | ends in `1234` — open an issue or email me for the full number |
+| Reference | `Obsidian plugin` |
+
+Every amount is appreciated, none is expected. Thanks for using the plugin.
 
 ## License
 

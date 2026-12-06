@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/github/license/ChuanfuChen/obsidian-icns-preview)](LICENSE)
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.5.0%2B-7C3AED)](https://obsidian.md)
 
-[English](README.md) | 简体中文
+[English](README.md) | 简体中文 · [☕ 赞助](#sponsor)
 
 ---
 
@@ -172,6 +172,33 @@ git clone https://github.com/ChuanfuChen/obsidian-icns-preview.git
 ## 更新日志
 
 见 [CHANGELOG.md](CHANGELOG.md)。
+
+<a id="sponsor"></a>
+
+## 赞助
+
+插件免费、MIT 许可、不带遥测。赞助完全自愿，也不会解锁任何功能——只是请我喝杯咖啡。
+
+**支付宝 / 微信支付**
+
+| 支付宝 | 微信支付 |
+| :---: | :---: |
+| <img src="assets/sponsor/alipay.png" width="220" alt="支付宝收款码"> | <img src="assets/sponsor/wechat.png" width="220" alt="微信赞赏码"> |
+
+用对应 App 扫码即可；在电脑上看 README 时，直接拿手机对着屏幕扫。
+
+**海外 · 银行转账（USD / EUR）**
+
+| | |
+| --- | --- |
+| 户名 | `CHEN CHUANFU` |
+| 开户行 | `中国银行大连市分行` |
+| 开户行地址 | `中国辽宁省大连市中山区中山广场9号` |
+| SWIFT / BIC | `BKCHCNBJ81A` |
+| 账号 | 尾号 `1234`，完整账号请开 issue 或邮件索取 |
+| 汇款附言 | `Obsidian plugin` |
+
+金额随意，不捐也完全不影响使用。谢谢你把插件用起来。
 
 ## 许可
 
