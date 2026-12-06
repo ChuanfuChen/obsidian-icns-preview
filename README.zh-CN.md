@@ -185,18 +185,7 @@ git clone https://github.com/ChuanfuChen/obsidian-icns-preview.git
 | :---: | :---: |
 | <img src="assets/sponsor/alipay.png" width="220" alt="支付宝收款码"> | <img src="assets/sponsor/wechat.png" width="220" alt="微信赞赏码"> |
 
-用对应 App 扫码即可；在电脑上看 README 时，直接拿手机对着屏幕扫。
-
-**海外 · 银行转账（USD / EUR）**
-
-| | |
-| --- | --- |
-| 户名 | `CHEN CHUANFU` |
-| 开户行 | `中国银行大连市分行` |
-| 开户行地址 | `中国辽宁省大连市中山区中山广场9号` |
-| SWIFT / BIC | `BKCHCNBJ81A` |
-| 账号 | 尾号 `1234`，完整账号请开 issue 或邮件索取 |
-| 汇款附言 | `Obsidian plugin` |
+用对应 App 扫码即可；在电脑上看 README 时，直接拿手机对着屏幕扫。目前只支持支付宝和微信，暂不接受银行卡和银行转账。
 
 金额随意，不捐也完全不影响使用。谢谢你把插件用起来。
 

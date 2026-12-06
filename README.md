@@ -186,18 +186,7 @@ This plugin is free, MIT-licensed and free of telemetry. Sponsorship is optional
 | :---: | :---: |
 | <img src="assets/sponsor/alipay.png" width="220" alt="Alipay QR code"> | <img src="assets/sponsor/wechat.png" width="220" alt="WeChat Pay QR code"> |
 
-Scan with the matching app. On a desktop, just point your phone at the screen.
-
-**Bank transfer (overseas, USD / EUR)**
-
-| | |
-| --- | --- |
-| Account name | `CHEN CHUANFU` |
-| Bank | `Bank of China, Dalian Branch` |
-| Bank address | `9 Zhongshan Square, Zhongshan District, Dalian, Liaoning, China` |
-| SWIFT / BIC | `BKCHCNBJ81A` |
-| Account number | ends in `1234` — open an issue or email me for the full number |
-| Reference | `Obsidian plugin` |
+Scan with the matching app. On a desktop, just point your phone at the screen. Alipay and WeChat Pay only — cards and bank transfers are not supported.
 
 Every amount is appreciated, none is expected. Thanks for using the plugin.
 
