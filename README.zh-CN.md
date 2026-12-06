@@ -1,5 +1,7 @@
 # ICNS Preview
 
+![icns-preview-cover](icns-preview-cover.png)
+
 **在 Obsidian 里直接预览 Apple `.icns` 图标文件** —— 支持标签页、弹窗，以及笔记内嵌显示。
 
 [![Release](https://img.shields.io/github/v/release/ChuanfuChen/obsidian-icns-preview?display_name=tag)](https://github.com/ChuanfuChen/obsidian-icns-preview/releases)
